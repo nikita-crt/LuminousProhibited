@@ -462,11 +462,26 @@ std::string to_ascii_safe(const std::string &utf8) {
         case 0x2013u: case 0x2014u: out += '-'; break;
         case 0x2026u: out += "..."; break;
         case 0x00A0u: case 0x3000u: out += ' '; break;
-        default: out += (cp >= 0x3000u) ? "" : "?"; break;
+        default:
+            if (cp >= 0x00A1u && cp <= 0x00FFu) {
+                // Keep Latin-1 printable characters (Spanish accents, ñ, ¿, ¡, etc.) as valid UTF-8.
+                out += static_cast<char>(0xC0u | (cp >> 6));
+                out += static_cast<char>(0x80u | (cp & 0x3Fu));
+            } else if (cp < 0x3000u) {
+                out += '?';
+            }
+            break;
         }
         i += len;
     }
     return out;
+}
+
+static std::size_t utf8_snap_len(const std::string &s, std::size_t budget) {
+    if (budget >= s.size()) return s.size();
+    std::size_t n = budget;
+    while (n > 0 && (static_cast<unsigned char>(s[n]) & 0xC0u) == 0x80u) --n;
+    return n;
 }
 
 std::vector<std::string> wrap_text(const std::string &text, std::size_t max_cols) {
@@ -1590,54 +1605,96 @@ void VnEngine::render_choices(float elapsed) const {
     if (pending_choices_.empty()) return;
     SoftText &st = soft_text();
     const int count = static_cast<int>(pending_choices_.size());
-    const int bw = 376, bh = 34, gap = 11;
-    const int total_h = count * bh + (count - 1) * gap;
+    const int bw = 444;
+    const int gap = 9;
     const int x = (kScreenW - bw) / 2;
-    const int start_y = (180 - total_h) / 2;
+    const int text_max_w = bw - 64;
 
-    ui_fill(renderer_, 0, 0, kScreenW, kScreenH, {18, 24, 46, 92});
+    struct Layout {
+        std::vector<std::string> lines;
+        int font_sz{};
+        int line_h{};
+        int bh{};
+    };
+    std::vector<Layout> layouts(static_cast<std::size_t>(count));
+    int total_h = 0;
+    for (int i = 0; i < count; ++i) {
+        const std::string &lbl = pending_choices_[static_cast<std::size_t>(i)].text;
+        Layout &ly = layouts[static_cast<std::size_t>(i)];
+        ly.font_sz = 11;
+        ly.line_h = 14;
+        ly.lines = st.wrap_px(lbl, text_max_w, ly.font_sz, FontKind::Body);
+        if (ly.lines.size() > 1u) {
+            ly.font_sz = 10;
+            ly.line_h = 13;
+            ly.lines = st.wrap_px(lbl, text_max_w, ly.font_sz, FontKind::Body);
+        }
+        if (ly.lines.empty()) ly.lines.push_back(lbl);
+        const int max_lines = (count >= 3) ? 4 : 5;
+        if (static_cast<int>(ly.lines.size()) > max_lines) {
+            ly.lines.resize(static_cast<std::size_t>(max_lines));
+        }
+        ly.bh = std::max(32, 12 + static_cast<int>(ly.lines.size()) * ly.line_h);
+        total_h += ly.bh;
+        if (i > 0) total_h += gap;
+    }
+
+    const int max_stack_h = kScreenH - 42;
+    int start_y = (224 - total_h) / 2;
+    if (start_y + total_h > max_stack_h) start_y = max_stack_h - total_h;
+    if (start_y < 10) start_y = 10;
+
+    ui_fill(renderer_, 0, 0, kScreenW, kScreenH, light_theme_ ? Rgba{18, 24, 46, 92} : Rgba{8, 14, 24, 118});
+    int cur_y = start_y;
     for (int i = 0; i < count; ++i) {
         const bool sel = (i == choice_sel_);
-        const int y = start_y + i * (bh + gap);
+        const Layout &ly = layouts[static_cast<std::size_t>(i)];
+        const int y = cur_y;
         if (light_theme_) {
             const Rgba bg = sel ? Rgba{72, 122, 210, 238} : Rgba{252, 253, 255, 228};
             const Rgba outer = sel ? Rgba{255, 255, 255, 240} : Rgba{112, 152, 222, 225};
             const Rgba inner = sel ? Rgba{210, 230, 255, 165} : Rgba{180, 204, 242, 130};
-            ui_draw_double_card(renderer_, x, y, bw, bh, 12, bg, outer, inner, {28, 56, 118, 62});
+            ui_draw_double_card(renderer_, x, y, bw, ly.bh, 12, bg, outer, inner, {28, 56, 118, 62});
             if (sel) {
-                ui_draw_ribbon_bow(renderer_, x + 22, y + bh / 2, {255, 255, 255, 220}, {198, 222, 255, 255});
-                ui_draw_ribbon_bow(renderer_, x + bw - 22, y + bh / 2, {255, 255, 255, 220}, {198, 222, 255, 255});
+                ui_draw_ribbon_bow(renderer_, x + 18, y + ly.bh / 2, {255, 255, 255, 220}, {198, 222, 255, 255});
+                ui_draw_ribbon_bow(renderer_, x + bw - 18, y + ly.bh / 2, {255, 255, 255, 220}, {198, 222, 255, 255});
             }
         } else {
             const Rgba bg = sel ? Rgba{34, 66, 102, 242} : Rgba{12, 18, 30, 234};
             const Rgba outer = sel ? Rgba{168, 218, 255, 240} : Rgba{106, 178, 236, 200};
             const Rgba inner = sel ? Rgba{132, 200, 250, 128} : Rgba{76, 134, 188, 96};
-            ui_draw_double_card(renderer_, x, y, bw, bh, 12, bg, outer, inner, {4, 6, 12, 124});
+            ui_draw_double_card(renderer_, x, y, bw, ly.bh, 12, bg, outer, inner, {4, 6, 12, 124});
             if (sel) {
-                ui_draw_ribbon_bow(renderer_, x + 22, y + bh / 2, {148, 208, 255, 240}, {240, 248, 255, 255});
-                ui_draw_ribbon_bow(renderer_, x + bw - 22, y + bh / 2, {148, 208, 255, 240}, {240, 248, 255, 255});
+                ui_draw_ribbon_bow(renderer_, x + 18, y + ly.bh / 2, {148, 208, 255, 240}, {240, 248, 255, 255});
+                ui_draw_ribbon_bow(renderer_, x + bw - 18, y + ly.bh / 2, {148, 208, 255, 240}, {240, 248, 255, 255});
             }
         }
-        const std::string &lbl = pending_choices_[static_cast<std::size_t>(i)].text;
         const Rgba txt_c = (light_theme_ && !sel) ? Rgba{42, 48, 68, 255} : Rgba{238, 246, 255, 255};
-        st.draw_center(x + bw / 2, y + 9, lbl, txt_c, 12, FontKind::Body);
+        const int block_h = static_cast<int>(ly.lines.size()) * ly.line_h;
+        int ty = y + (ly.bh - block_h) / 2;
+        for (const std::string &ln : ly.lines) {
+            st.draw_center(x + bw / 2, ty, ln, txt_c, ly.font_sz, FontKind::Body);
+            ty += ly.line_h;
+        }
+        cur_y += ly.bh + gap;
     }
 
-    ui_fill_round_rect(renderer_, kScreenW / 2 - 96, start_y + total_h + 12, 192, 19, 9, {10, 16, 28, 204});
-    st.draw_center(kScreenW / 2, start_y + total_h + 15, "Up / Down: Choose    Confirm: Pick", {248, 250, 255, 255},
+    const int hint_y = std::min(kScreenH - 24, start_y + total_h + 10);
+    ui_fill_round_rect(renderer_, kScreenW / 2 - 96, hint_y, 192, 19, 9, {10, 16, 28, 204});
+    st.draw_center(kScreenW / 2, hint_y + 3, "Up / Down: Choose    Confirm: Pick", {248, 250, 255, 255},
                    10, FontKind::Body);
 }
 
 void VnEngine::render_backlog() const {
     SoftText &st = soft_text();
-    const Rgba bg = light_theme_ ? Rgba{250, 252, 255, 238} : Rgba{20, 22, 48, 238};
-    const Rgba outer = light_theme_ ? Rgba{94, 138, 214, 230} : Rgba{176, 168, 232, 218};
-    const Rgba inner = light_theme_ ? Rgba{168, 196, 240, 145} : Rgba{132, 138, 198, 95};
-    const Rgba title_c = light_theme_ ? Rgba{58, 98, 184, 255} : Rgba{244, 218, 162, 255};
-    const Rgba txt_c = light_theme_ ? Rgba{42, 48, 68, 255} : Rgba{242, 240, 252, 255};
-    const Rgba muted_c = light_theme_ ? Rgba{92, 108, 144, 255} : Rgba{182, 180, 212, 255};
-    const Rgba line_c = light_theme_ ? Rgba{172, 198, 238, 180} : Rgba{112, 118, 176, 145};
-    const Rgba sel_bg = light_theme_ ? Rgba{216, 230, 254, 220} : Rgba{64, 70, 126, 210};
+    const Rgba bg = light_theme_ ? Rgba{250, 252, 255, 238} : Rgba{10, 16, 28, 242};
+    const Rgba outer = light_theme_ ? Rgba{94, 138, 214, 230} : Rgba{112, 196, 255, 218};
+    const Rgba inner = light_theme_ ? Rgba{168, 196, 240, 145} : Rgba{76, 134, 188, 105};
+    const Rgba title_c = light_theme_ ? Rgba{58, 98, 184, 255} : Rgba{168, 220, 255, 255};
+    const Rgba txt_c = light_theme_ ? Rgba{42, 48, 68, 255} : Rgba{238, 246, 255, 255};
+    const Rgba muted_c = light_theme_ ? Rgba{92, 108, 144, 255} : Rgba{178, 212, 242, 255};
+    const Rgba line_c = light_theme_ ? Rgba{172, 198, 238, 180} : Rgba{76, 134, 188, 148};
+    const Rgba sel_bg = light_theme_ ? Rgba{216, 230, 254, 220} : Rgba{32, 62, 98, 218};
 
     ui_draw_double_card(renderer_, 12, 10, kScreenW - 24, kScreenH - 20, 12, bg, outer, inner, {14, 16, 36, 95});
     ui_draw_ribbon_bow(renderer_, 32, 25, title_c, light_theme_ ? Rgba{255, 255, 255, 255} : Rgba{255, 248, 232, 255});
@@ -1788,7 +1845,8 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
                     budget -= full_line.size();
                     st.draw_outlined(bx + pad_x, ly, full_line, pc_fill, pc_out, font_sz, body_kind);
                 } else {
-                    const int clip_w = st.measure_width(full_line.substr(0, budget), font_sz, body_kind);
+                    const std::size_t snap = utf8_snap_len(full_line, budget);
+                    const int clip_w = st.measure_width(full_line.substr(0, snap), font_sz, body_kind);
                     if (clip_w > 0) {
                         st.draw_outlined_clipped(bx + pad_x, ly, full_line, pc_fill, pc_out, clip_w, font_sz, body_kind);
                     }
@@ -1856,7 +1914,8 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
                 if (soft_shadow) st.draw_shadow(bx + pad_x, ly, full_line, line_color, txt_shadow, font_sz, body_kind);
                 else st.draw(bx + pad_x, ly, full_line, line_color, font_sz, body_kind);
             } else {
-                const int clip_w = st.measure_width(full_line.substr(0, budget), font_sz, body_kind);
+                const std::size_t snap = utf8_snap_len(full_line, budget);
+                const int clip_w = st.measure_width(full_line.substr(0, snap), font_sz, body_kind);
                 if (clip_w > 0) {
                     if (soft_shadow) {
                         st.draw_shadow_clipped(bx + pad_x, ly, full_line, line_color, txt_shadow, clip_w, font_sz,
@@ -2151,10 +2210,13 @@ bool VnEngine::write_state_file(const std::string &path) const {
 bool VnEngine::load_state_file(const std::string &path) {
     SaveState saved;
     if (!read_save_file(path, saved)) return false;
-    flags_.clear();
-    for (int fid : saved.flags) flags_.insert(fid);
     if (!load_scenario(saved.scenario, 0, false)) return false;
-    while (pc_ < saved.pc && pc_ < ops_.size()) {
+    // Replay visual/audio state up to saved.pc without letting unchosen branch flags corrupt saved.flags.
+    const std::size_t target_pc = std::min(saved.pc, ops_.size());
+    const bool saved_on_text = (target_pc > 0 && ops_[target_pc - 1].opcode == OP_TEXT);
+    const bool saved_on_select = (target_pc > 0 && ops_[target_pc - 1].opcode == OP_START_SELECT);
+    const std::size_t replay_end = (saved_on_text || saved_on_select) ? (target_pc - 1) : target_pc;
+    while (pc_ < replay_end) {
         const Instruction &ins = ops_[pc_++];
         if (ins.opcode == OP_CG && !ins.args.empty()) {
             const std::string cg = str(ins.args[0]);
@@ -2171,20 +2233,35 @@ bool VnEngine::load_state_file(const std::string &path) {
         else if (ins.opcode == OP_STOP_ENV_SE) stop_env_se();
         else if (ins.opcode == OP_TONE && !ins.args.empty()) set_tone(str(ins.args[0]));
         else if (ins.opcode == OP_BLACKOUT) blackout_ = true;
-        // Exact flags were already restored from saved.flags above!
+        else if (ins.opcode == OP_ADD_SELECT && !ins.args.empty()) {
+            const std::string txt = to_ascii_safe(str(ins.args[0]));
+            const std::string hint = ins.args.size() >= 2 ? to_ascii_safe(str(ins.args[1])) : std::string();
+            pending_choices_.push_back(ChoiceItem{txt, hint});
+        } else if (ins.opcode == OP_START_SELECT) {
+            pending_choices_.clear();
+        }
     }
-    if (saved.pc >= 1 && saved.pc <= ops_.size() &&
-        ops_[saved.pc - 1].opcode == OP_TEXT && ops_[saved.pc - 1].args.size() >= 3) {
-        const Instruction &t = ops_[saved.pc - 1];
-        speaker_ = to_ascii_safe(str(t.args[0]));
-        voice_ = str(t.args[1]);
-        line_ = to_ascii_safe(str(t.args[2]));
-        line_start_elapsed_ = -1.f;
-        line_done_elapsed_ = last_elapsed_;
-        line_fully_shown_ = true;
-        waiting_ = true;
+    flags_.clear();
+    for (int fid : saved.flags) flags_.insert(fid);
+    if (saved_on_select && !pending_choices_.empty()) {
+        pc_ = target_pc;
+        choosing_ = true;
+        choice_sel_ = 0;
+        waiting_ = false;
         return true;
     }
+    pending_choices_.clear();
+    if (saved_on_text && ops_[target_pc - 1].args.size() >= 3) {
+        const Instruction &txt = ops_[target_pc - 1];
+        pc_ = target_pc;
+        speaker_ = to_ascii_safe(str(txt.args[0]));
+        voice_ = str(txt.args[1]);
+        line_ = to_ascii_safe(str(txt.args[2]));
+        waiting_ = true;
+        line_fully_shown_ = true;
+        return true;
+    }
+    pc_ = target_pc;
     waiting_ = false;
     run_until_pause();
     return true;
