@@ -191,7 +191,7 @@ const char *box_color_name(BoxColorId id) {
     switch (id) {
     case BoxColorId::ThemeAuto: return "Match Theme";
     case BoxColorId::IvoryLace: return "Ivory Lace";
-    case BoxColorId::Midnight: return "Crimson Velvet";
+    case BoxColorId::Midnight: return "Prohibited Slate";
     case BoxColorId::SakuraRose: return "Sakura Rose";
     case BoxColorId::Hydrangea: return "Hydrangea";
     case BoxColorId::SkyGlass: return "Sky Glass";

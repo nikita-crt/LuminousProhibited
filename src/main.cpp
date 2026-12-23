@@ -44,7 +44,7 @@ namespace {
 
 constexpr int kScreenW = 480;
 constexpr int kScreenH = 272;
-constexpr const char *kVersion = "0.1.0";
+constexpr const char *kVersion = "0.1.1";
 
 // Lightweight crash log + unclean-exit breadcrumb (works on PSP, Linux & Windows).
 // Keeps crash.log at <data_dir>/crash.log and tracks last state in <data_dir>/last_session.txt.
@@ -1022,7 +1022,7 @@ void render_stats_room(SDL_Renderer *r, const lr::Museum &museum, const lr::VnEn
     stat_pair(248, 172, "Collection", buf, t.text);
 
     lr::ui_draw_lace_divider(r, 34, 196, 412, t.divider, t.pearl);
-    st.draw_center(kScreenW / 2, 205, "PC source: ~252 MB (.npa)  ·  cg 115M · voice 77M · sound 60M · nss 1M",
+    st.draw_center(kScreenW / 2, 205, "PC source: YU-RIS v474 (.ypf)  ·  cg.ypf · sn.ypf · se.ypf · vo.ypf · bn.ypf",
                    t.muted, 9, lr::FontKind::Body);
 }
 
@@ -1038,7 +1038,7 @@ void render_scripts_room(SDL_Renderer *r, const RoomInfo &room, const lr::Museum
     char line[80];
     std::snprintf(line, sizeof line, "Compiled LRVN v1 scripts ready: %zu", museum.script_count());
     st.draw(36, 194, line, museum.script_count() > 0 ? t.mint : t.gold, 11, lr::FontKind::Body);
-    st.draw(36, 212, "Press Play on Home to start at sy00_00 or resume save.dat.", t.muted, 10, lr::FontKind::Body);
+    st.draw(36, 212, "Press Play on Home to start at yst00140 or resume save.dat.", t.muted, 10, lr::FontKind::Body);
 }
 
 }  // namespace
@@ -2282,7 +2282,7 @@ int main(int argc, char **argv) {
                     static const char *const kShortHistory[] = {
                         "Luminous Prohibited brings euphoria (PC, CLOCKUP)",
                         "to PlayStation Portable as a native homebrew engine.",
-                        "Converts your local .npa archives into PSP-ready",
+                        "Converts your local .ypf archives into PSP-ready",
                         "scripts, images & audio.  18+ / Horror & grotesque themes.",
                     };
                     for (int i = 0; i < 4; ++i) {
@@ -2373,7 +2373,7 @@ int main(int argc, char **argv) {
             lr::ui_draw_lace_divider(renderer, 36, 90, 408, t.divider, t.accent);
             st.draw(42, 102, has_voices ? "Voice Acting (voice.pak):   Installed" : "Voice Acting (voice.pak):   Missing",
                     has_voices ? t.mint : t.gold, 11, lr::FontKind::Title);
-            st.draw(42, 124, "Full Story & All 3 Endings: Installed", t.mint, 11, lr::FontKind::Title);
+            st.draw(42, 124, "Full Story (453 Scenes):    Installed", t.mint, 11, lr::FontKind::Title);
             lr::ui_draw_lace_divider(renderer, 36, 152, 408, t.divider, t.accent);
             st.draw(38, 164, "Want voices? Run LuminousProhibitedSetup on PC/Linux,", t.muted, 10, lr::FontKind::Body);
             st.draw(38, 182, "check Voices (vo.ypf), and run Convert & Prepare.", t.muted, 10, lr::FontKind::Body);

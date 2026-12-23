@@ -1,5 +1,13 @@
 # Luminous Prohibited Release Notes
 
+## v0.1.1
+
+### Fixed
+- **Leftover Saya no Uta references**: updated `start()` prologue ID (`sy00_00` → `yst00140`), `character_dialogue_color()` cast (*Nemu, Kanae, Rin, Rika, Natsuki, Keisuke*), `main.cpp` archive/status copy (`.ypf`), and `BoxColorId::Midnight` label (`Prohibited Slate`).
+- **Status pill truncation**: long scenario IDs no longer overflow the top-right status pill.
+
+---
+
 ## v0.1.0
 
 First public release of **Luminous Prohibited** — bring your legal PC copy of *euphoria* (YU-RIS `YPF v474`) to **PSP**, **PPSSPP**, **Windows**, and **Linux** with zero copyrighted assets included.

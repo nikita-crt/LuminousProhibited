@@ -151,18 +151,18 @@ bool read_save_file(const std::string &path, SaveState &out) {
 Rgba character_dialogue_color(const std::string &speaker, bool dark_bg, Rgba fallback) {
     if (speaker.empty()) return fallback;
     const std::string s = lower_str(speaker);
-    if (s.find("saya") != std::string::npos)
-        return dark_bg ? Rgba{228, 252, 224, 255} : Rgba{42, 128, 68, 255};
-    if (s.find("fuminori") != std::string::npos)
-        return dark_bg ? Rgba{216, 226, 250, 255} : Rgba{54, 72, 132, 255};
-    if (s.find("koji") != std::string::npos)
-        return dark_bg ? Rgba{255, 224, 192, 255} : Rgba{148, 86, 36, 255};
-    if (s.find("ryoko") != std::string::npos)
-        return dark_bg ? Rgba{236, 206, 252, 255} : Rgba{112, 54, 142, 255};
-    if (s.find("yoh") != std::string::npos)
-        return dark_bg ? Rgba{255, 206, 218, 255} : Rgba{156, 56, 86, 255};
-    if (s.find("omi") != std::string::npos)
-        return dark_bg ? Rgba{198, 232, 255, 255} : Rgba{36, 100, 154, 255};
+    if (s.find("nemu") != std::string::npos)
+        return dark_bg ? Rgba{192, 228, 255, 255} : Rgba{34, 96, 158, 255};
+    if (s.find("kanae") != std::string::npos)
+        return dark_bg ? Rgba{255, 208, 228, 255} : Rgba{152, 52, 92, 255};
+    if (s.find("rin") != std::string::npos)
+        return dark_bg ? Rgba{224, 204, 255, 255} : Rgba{98, 52, 156, 255};
+    if (s.find("rika") != std::string::npos)
+        return dark_bg ? Rgba{255, 224, 188, 255} : Rgba{148, 86, 32, 255};
+    if (s.find("natsuki") != std::string::npos)
+        return dark_bg ? Rgba{202, 240, 222, 255} : Rgba{36, 118, 82, 255};
+    if (s.find("keisuke") != std::string::npos)
+        return dark_bg ? Rgba{210, 222, 238, 255} : Rgba{52, 74, 108, 255};
     return fallback;
 }
 
@@ -1202,7 +1202,7 @@ bool VnEngine::load_scenario(const std::string &stem, std::size_t start_pc, bool
 bool VnEngine::start(bool resume) {
     if (scenarios_.empty()) return false;
     if (resume && load_state_file(data_dir_ + "/save.dat")) return true;
-    const std::string prologue = resolve_scenario_name("sy00_00");
+    const std::string prologue = resolve_scenario_name("yst00140");
     if (std::find(scenarios_.begin(), scenarios_.end(), prologue) != scenarios_.end()) {
         return load_scenario(prologue, 0);
     }
