@@ -1,62 +1,77 @@
 <div align="center">
-  <img src="docs/assets/luminous-prohibited.png" width="160" alt="Luminous Prohibited logo — slate void bunny">
 
-  # Luminous Prohibited
+<img src="docs/assets/luminous-prohibited.png" alt="Luminous Prohibited logo" width="160">
 
-  **Bring your legal PC copy of *euphoria* to PlayStation Portable (PSP), PPSSPP, Windows, and Linux.**
+# Luminous Prohibited
 
-  Built on the **Luminous Series** C++/SDL2 visual novel runtime — **100% pure Python YU-RIS `YPF v474` / `YSTB` converter**, zero Mono, zero `ffmpeg`, zero copyrighted game assets included.
+Bring your legal PC copy of **euphoria** (YU-RIS `YPF v474`) to **PSP**, **PPSSPP**, **Windows**, and **Linux**.
+
+![Platform](https://img.shields.io/badge/platform-PSP%20%7C%20PPSSPP%20%7C%20Windows%20%7C%20Linux-informational)
+![Engine](https://img.shields.io/badge/engine-C%2B%2B17%20%2F%20SDL2-00599C)
+![Version](https://img.shields.io/badge/version-v0.1.3-blue)
+![Assets](https://img.shields.io/badge/game%20files-not%20included-green)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 </div>
+
+> [!CAUTION]
+> **18+ / NSFW & Extreme Content Warning**
+>
+> *euphoria* is an extreme adult thriller/horror visual novel (**18+ / NSFW**) containing sexually explicit scenes, **graphic violence, captivity, torture, and deeply disturbing psychological themes**.
+>
+> This repository contains **ZERO copyrighted, NSFW, or explicit game content** — only original MIT-licensed engine code, conversion tools, open-source fonts, documentation, and original branding. You must supply your own legally obtained PC copy to build and run it.
 
 ---
 
 ## Screenshots
 
-| Opening Scene (*Prohibited Slate*) |
-| :---: |
-| ![Gameplay](docs/screenshots/gameplay-prohibited.png) |
+<p align="center">
+  <img src="docs/screenshots/gameplay-prohibited.png" width="60%" alt="Gameplay — Prohibited Slate">
+</p>
 
 ---
 
-## What is this?
+## Features & Specs
 
-The PC release of *euphoria* runs on **YU-RIS v474** with unencrypted `.ypf` (`YPF\0`) archives containing standard `.png` images, `.ogg` audio, and zlib-compressed `.ybn` (`YSTB`) scripts. **Luminous Prohibited** converts your local PC copy into a compact **`~1.1 GB`** PSP/PC-ready pack in **~80 seconds**:
+- **453 story scenes** compiled from `bn.ypf` → `scripts/*.lrvn` (`34,098` lines)
+- **1,749 backgrounds & CGs** (`480×272`) + **765 sprites** from `cg.ypf`
+- **21 BGM & 211 SFX** + **9,446 voice lines** packed in `voice.pak` (`LRPK v1`, `~1.1 GB` total pack)
+- **Themes:** *Prohibited Slate* & *Clinical White* · **Slate Deck** Music Player · **PC Original** stark clinical steel text box
+- **36 save slots**, exact choice/flag save/load, backlog w/ voice replay, auto/skip/rollback, flowchart & Digital Museum
 
-- **453 story scenes** compiled directly from `bn.ypf` → `scripts/*.lrvn` (**`34,098` English dialogue lines**)
-- **1,749 backgrounds & Event CGs** from `cg.ypf` (resized cleanly to `480×272`)
-- **765 character sprites** from `cg.ypf` (transparent RGBA, bottom-aligned to `272 px`)
-- **21 BGM & 211 SFX tracks** from `sn.ypf` / `se.ypf` (copied directly as standard `.ogg`; `bgm01..14` mapped to `m01..14`, `835` BGM cues)
-- **9,446 voice lines** from `vo.ypf` → single fast `voice.pak` (`LRPK v1`), powering **`9,929` voiced dialogue cues**
-- **Prohibited Slate** obsidian & ice-cyan aesthetic with matching **Luminous Series** `PIC1.PNG` & `ICON0.PNG`
-- Full engine features: **36 save slots** (exact flag & line restoration), backlog with voice replay, auto-mode, skip mode, CG gallery & wallpaper export, soundtrack player & WAV export, control remapping, and crash logging.
+- **Converter:** 100% pure Python (zero Mono, zero `ffmpeg`, converts in ~80 seconds)
+- **Right-aligned XMB art:** `PIC1.PNG` (`480×272`) keeps the left side clear so the PSP XMB game icon never covers the title or logo.
 
-## Quick Setup (GUI Installer)
+## Quick Setup
 
-Download the latest release from [GitHub Releases](https://github.com/nikita-crt/LuminousProhibited/releases):
+Download the latest release from **[GitHub Releases](https://github.com/nikita-crt/LuminousProhibited/releases/latest)**:
 
-- **Windows:** extract `LuminousProhibited-Windows-and-PSP.zip` and run **`LuminousProhibitedSetup.exe`** (`LuminousProhibited.exe` and `EBOOT.PBP` included!).
-- **Linux:** download **`LuminousProhibitedSetup-x86_64.AppImage`**, mark it executable (`chmod +x LuminousProhibitedSetup-x86_64.AppImage`), and launch it. **Bundles `EBOOT.PBP` inside** and auto-installs both `data/` and `EBOOT.PBP`!
-- **PSP / PPSSPP:** select your **euphoria** PC folder (containing `pac/`), click **Detect PSP** (auto-targets `PSP/GAME/LuminousProhibited`), and click **Convert & Prepare**.
+- **Windows:** extract `LuminousProhibited-Windows-and-PSP.zip` and run **`LuminousProhibitedSetup.exe`** (includes PC player + `EBOOT.PBP`).
+- **Linux:** download **`LuminousProhibitedSetup-x86_64.AppImage`**, run `chmod +x LuminousProhibitedSetup-x86_64.AppImage`, and launch it (bundles **`EBOOT.PBP`** inside!).
+- **Update existing PSP install in one click:** use **[Luminous Hub](https://github.com/nikita-crt/LuminousHub/releases/latest)**.
 
-## Building from Source
-
-```bash
-mkdir -p build
-g++ -std=c++17 -O2 -Wall -Wextra -Isrc \
-  src/main.cpp src/museum.cpp src/music_player.cpp src/pak_archive.cpp \
-  src/soft_ui.cpp src/theme.cpp src/vn_engine.cpp \
-  $(pkg-config --cflags --libs sdl2 SDL2_ttf SDL2_image SDL2_mixer vorbisfile vorbis ogg) \
-  -lz -pthread -lm -o build/LuminousProhibited
-```
-
-### Converting Your Legal Copy (CLI)
+### CLI Conversion
 
 ```bash
-python3 tools/build_euphoria_data.py \
-  --game-dir "/path/to/Euphoria" \
-  --work "/path/to/work_dir"
+python3 tools/build_euphoria_data.py --game-dir "/path/to/Euphoria" --work "/path/to/work_dir"
 ```
 
-## License
+---
 
-MIT License (`LICENSE`). Zero copyrighted game assets are included, bundled, or uploaded.
+## Luminous Series
+
+| Project | Target | Themes | Latest |
+| --- | --- | --- | --- |
+| **[Luminous Rabbit](https://github.com/nikita-crt/LuminousRabbit)** | *Yosuga no Sora* (KiriKiri 2) | Sora Summer / Twilight Haruka | `v1.9.13` |
+| **[Luminous Rabbits](https://github.com/nikita-crt/LuminousRabbits)** | *Haruka na Sora* (Entis GLS) | Sora Summer / Twilight Haruka | `v0.1.7` |
+| **[Luminous Song](https://github.com/nikita-crt/LuminousSong)** | *Saya no Uta* (Nitroplus NPA) | Crimson Song / Saya Mist | `v0.1.6` |
+| **[Luminous Milk](https://github.com/nikita-crt/LuminousMilk)** | *Milk inside a bag of milk* (Ren'Py) | Milk Void / Milk Static | `v0.1.5` |
+| **[Luminous Prohibited](https://github.com/nikita-crt/LuminousProhibited)** | *euphoria* (YU-RIS v474) | Prohibited Slate / Clinical White | `v0.1.3` |
+| **[Luminous Black](https://github.com/nikita-crt/LuminousBlack)** | *Bible Black* (ActiveSoft A98) | Obsidian Gold / Crimson Ritual | `v0.1.3` |
+| **[Luminous Hub](https://github.com/nikita-crt/LuminousHub)** | All-in-one PSP `EBOOT.PBP` Updater | Detects PSP & updates all 6 | `v0.1.0` |
+
+---
+
+## License & Credits
+
+MIT License (`LICENSE`). *euphoria* is © CLOCKUP / MangaGamer. MIT-licensed fan engine/preservation project.
