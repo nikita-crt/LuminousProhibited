@@ -1,0 +1,13 @@
+{
+  "slug": "LuminousProhibited",
+  "title": "Luminous Prohibited",
+  "desktop_name": "Luminous Prohibited Setup",
+  "desktop_comment": "Install euphoria on PSP and PC (bring your own game data)",
+  "game_name": "euphoria",
+  "engine": "YU-RIS v474",
+  "accent": "#6BB8F2",
+  "min_scripts": 450,
+  "has_voices": true,
+  "has_videos": true,
+  "video_source": "op.ypf"
+}
