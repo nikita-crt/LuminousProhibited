@@ -10,7 +10,9 @@ add_executable(${PROJECT_NAME}
     src/main.cpp
     src/museum.cpp
     src/music_player.cpp
+    src/movie_screen.cpp
     src/mpeg_player.cpp
+    src/thumb_cache.cpp
     src/pak_archive.cpp
     src/soft_ui.cpp
     src/theme.cpp
