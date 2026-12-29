@@ -113,7 +113,22 @@ void VnEngine::render_choices(float elapsed) const {
         const bool sel = (i == choice_sel_);
         const Layout &ly = layouts[static_cast<std::size_t>(i)];
         const int y = cur_y;
-        if (light_theme_) {
+        if (textbox_prefs_.style == BoxStyleId::Original) {
+            // euphoria PC smoky dark horizontal banner choices (no bright card frame).
+            const int cbw = (textbox_prefs_.aspect_mode == 0) ? 330 : 410;
+            const int cx0 = (kScreenW - cbw) / 2;
+            const std::uint8_t base_a = sel ? 225 : 168;
+            for (int f = 0; f < 16; ++f) {
+                const std::uint8_t a = static_cast<std::uint8_t>(base_a * (f + 1) / 16);
+                ui_fill(renderer_, cx0 + f * 2, y, 2, ly.bh, {16, 16, 20, a});
+                ui_fill(renderer_, cx0 + cbw - (f + 1) * 2, y, 2, ly.bh, {16, 16, 20, a});
+            }
+            ui_fill(renderer_, cx0 + 32, y, cbw - 64, ly.bh, {16, 16, 20, base_a});
+            if (sel) {
+                ui_fill(renderer_, cx0 + 32, y, cbw - 64, 1, {210, 214, 224, 175});
+                ui_fill(renderer_, cx0 + 32, y + ly.bh - 1, cbw - 64, 1, {210, 214, 224, 175});
+            }
+        } else if (light_theme_) {
             const Rgba bg = sel ? Rgba{72, 122, 210, 238} : Rgba{252, 253, 255, 228};
             const Rgba outer = sel ? Rgba{255, 255, 255, 240} : Rgba{112, 152, 222, 225};
             const Rgba inner = sel ? Rgba{210, 230, 255, 165} : Rgba{180, 204, 242, 130};
@@ -567,8 +582,12 @@ void VnEngine::render(float elapsed, bool paused) {
                 cx = std::max(96, std::min(kScreenW - 96, cx));
             }
             cx += cam_dx / 2;
-            const int dst_y = kScreenH - slot.h + slot.bottom_pad + slot.y * kScreenH / 600 + cam_dy / 2;
-            SDL_Rect dst{cx - slot.w / 2, dst_y, slot.w, slot.h};
+            // Match euphoria PC 1024x768 sprite framing (~15% taller, kept flush to bottom).
+            const int draw_w = slot.w * 115 / 100;
+            const int draw_h = slot.h * 115 / 100;
+            const int dst_y =
+                kScreenH - draw_h + slot.bottom_pad * 115 / 100 + slot.y * kScreenH / 600 + cam_dy / 2;
+            SDL_Rect dst{cx - draw_w / 2, dst_y, draw_w, draw_h};
             SDL_RenderCopy(renderer_, slot.texture, nullptr, &dst);
             ++visible_idx;
             ++i;

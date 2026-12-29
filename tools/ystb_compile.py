@@ -23,6 +23,8 @@ OP_STOP_BGM = 8
 OP_SE = 9
 OP_BLACKOUT = 11
 OP_CHANGE = 12
+OP_ADD_SELECT = 16
+OP_START_SELECT = 17
 OP_FLASH = 22
 
 # Repeating 4-byte XOR mask verified from 0x00 padding alignment in Euphoria YSTB v474.
@@ -70,8 +72,8 @@ def clean_str(s: str) -> str:
         .replace("\u2018", "'")
         .replace("\u2019", "'")
         .replace("\u2026", "...")
-        .replace("\u2014", "--")
-        .replace("==", "--")
+        .replace("\u2014", "\u2014")
+        .replace("==", "\u2014")
         .replace("\u2013", "-")
         .replace("\u00a0", " ")
         .replace("\u3000", " ")
@@ -185,6 +187,18 @@ def compile_ystb(
             elif macro == "MAC.FOUT":
                 emit(OP_CLEAR_CHAR, "")
                 emit(OP_BLACKOUT, "450")
+            elif macro == "ES.SEL.SET" and len(vals) >= 2:
+                opts = [
+                    clean_str(v[0])
+                    for v in vals[1:11]
+                    if v[0] and clean_str(v[0]) not in ("", "''", '""')
+                ]
+                # Skip the dev-only "View Opening / To Main Room" prompt at script start.
+                if len(opts) >= 2 and not any("view opening" in o.lower() for o in opts):
+                    for o in opts:
+                        emit(OP_ADD_SELECT, o, "")
+                    emit(OP_START_SELECT, "")
+                    stats["choices"] = stats.get("choices", 0) + 1
             elif macro == "es.MakeLog" and len(vals) >= 2 and vals[1][0]:
                 m = re.search(r"GO\(([^)]+)\)", vals[1][0])
                 if m:

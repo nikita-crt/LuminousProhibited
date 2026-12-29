@@ -1,3 +1,10 @@
+## v0.1.19
+
+- Restored all **26 real interactive `ES.SEL.SET` story choices** across 20 scenarios in `tools/ystb_compile.py` (skipping only the dev-only `View Opening / To Main Room` prompt).
+- Styled `Original` choices as smoky dark translucent horizontal banners matching *euphoria* PC.
+- Scaled character sprites **+15%** (bottom flush inside the `4:3` `362×272` stage) to match native `1024×768` PC framing.
+- Preserved typographic em-dash (`—`) in `tools/ystb_compile.py`.
+
 ## v0.1.18
 
 - Added **Screen Mode** (`Original 4:3` default / `Cropped (Fill)` / `Stretched`, saved as `aspect_mode` in `ui.cfg`) with a centered `362×272` `4:3` stage matching the native `1024×768` PC release.
