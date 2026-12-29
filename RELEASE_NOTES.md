@@ -1,3 +1,12 @@
+## v0.1.16
+
+- Windows Setup launcher now self-updates in place (downloads `.exe.new`, swaps via `.bat`, and relaunches automatically instead of downloading side-by-side or opening GitHub).
+- Synced launcher `APP_VERSION` to `0.1.16`.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.15
 
 - Added `kMaxSeOggBytes` (`320 KB`) guard before `Mix_LoadWAV()` in `play_se()` / `play_env_se()` to skip oversized SE clips (`570 KB` / `396 KB`) that can stall or OOM the PSP.
