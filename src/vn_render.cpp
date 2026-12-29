@@ -294,32 +294,33 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
     }
 
     if (prefs.style == BoxStyleId::Original) {
-        // euphoria (CLOCKUP) PC style: stark clinical dark translucent rectangle, crisp steel-white hairline
-        // border.
-        bw = 468;
-        bh = (prefs.size == BoxSizeId::Compact) ? 58 : ((prefs.size == BoxSizeId::Large) ? 90 : 74);
+        // euphoria (CLOCKUP) PC style: borderless dark translucent bottom band with a smooth
+        // feathered top edge and the animated 5-bar vertical cascade advance indicator.
+        const bool is_43 = (prefs.aspect_mode == 0);
+        bw = is_43 ? 362 : kScreenW;
+        bh = (prefs.size == BoxSizeId::Compact) ? 54 : ((prefs.size == BoxSizeId::Large) ? 84 : 68);
         const int bx = (kScreenW - bw) / 2;
-        const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 4);
-        const std::uint8_t bg_a =
-            static_cast<std::uint8_t>(std::max(100, std::min(238, prefs.opacity_pct * 212 / 100)));
-        ui_fill(r, bx, by, bw, bh, {8, 12, 18, bg_a});
-        ui_stroke_round_rect(r, bx, by, bw, bh, 2, {182, 206, 228, 215});
-        ui_fill(r, bx, by, bw, 2, {218, 232, 246, 210});
+        const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 0);
+        const std::uint8_t base_a =
+            static_cast<std::uint8_t>(std::max(120, std::min(225, prefs.opacity_pct * 204 / 100)));
 
-        const Rgba pc_fill{252, 254, 255, 255};
-        const Rgba pc_out{6, 10, 16, 255};
+        // Smooth feathered top gradient (14px soft ramp into solid translucent band).
+        constexpr int kFeather = 14;
+        for (int fy = 0; fy < kFeather; ++fy) {
+            const std::uint8_t a = static_cast<std::uint8_t>(base_a * (fy + 1) / (kFeather + 1));
+            ui_fill(r, bx, by - kFeather + fy, bw, 1, {12, 12, 16, a});
+        }
+        ui_fill(r, bx, by, bw, bh, {12, 12, 16, base_a});
+
+        const Rgba pc_fill{252, 253, 255, 255};
+        const Rgba pc_out{0, 0, 0, 215};
         if (!speaker.empty()) {
             const int sp_sz = std::max(11, font_sz);
-            const int sw = std::max(74, st.measure_width(speaker, sp_sz, FontKind::Title) + 20);
-            ui_fill(r, bx, by - 19, sw, 18,
-                    {14, 22, 34, static_cast<std::uint8_t>(std::min(242, bg_a + 14))});
-            ui_stroke_round_rect(r, bx, by - 19, sw, 18, 0, {182, 206, 228, 215});
-            ui_fill(r, bx, by - 19, 3, 18, {124, 198, 248, 245});
-            st.draw_outlined(bx + 11, by - 16, speaker, pc_fill, pc_out, sp_sz, FontKind::Title);
+            st.draw_outlined(bx + 18, by - 17, speaker, {236, 244, 255, 255}, pc_out, sp_sz, FontKind::Title);
         }
 
-        const int pad_x = 14;
-        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 9 : 11;
+        const int pad_x = 18;
+        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 8 : 11;
         if (is_end_msg) {
             st.draw_outlined(bx + pad_x, by + pad_y + 2, "End of converted scenario.", pc_fill, pc_out,
                              font_sz, body_kind);
@@ -327,7 +328,7 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
                              "Press Confirm for next scene, or Back for menu.", {198, 226, 248, 255}, pc_out,
                              std::max(10, font_sz - 1), body_kind);
         } else {
-            const auto lines = st.wrap_px(text, bw - pad_x * 2 - 14, font_sz, body_kind);
+            const auto lines = st.wrap_px(text, bw - pad_x * 2 - 18, font_sz, body_kind);
             std::size_t budget = visible_chars;
             for (int i = 0; i < static_cast<int>(lines.size()) && i < max_lines; ++i) {
                 if (budget == 0)
@@ -349,9 +350,15 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
             }
         }
         if (show_advance_prompt) {
-            const int ay = by + bh - 12 + static_cast<int>(std::sin(elapsed * 4.2f) * 1.5f);
-            ui_fill(r, bx + bw - 18, ay, 9, 2, {158, 214, 255, 245});
-            ui_fill(r, bx + bw - 15, ay + 3, 6, 2, {220, 240, 255, 235});
+            // Authentic euphoria PC vertical 5-bar animated cascade indicator.
+            const int active = static_cast<int>(elapsed * 7.f) % 5;
+            const int ix = bx + bw - 14;
+            const int iy = by + bh - 24;
+            for (int bi = 0; bi < 5; ++bi) {
+                const int dist = (bi - active + 5) % 5;
+                const std::uint8_t a = (dist == 0) ? 245 : (dist == 4 ? 175 : 95);
+                ui_fill(r, ix, iy + bi * 3, 6, 2, {244, 246, 250, a});
+            }
         }
         return;
     }
@@ -432,7 +439,7 @@ void VnEngine::render(float elapsed, bool paused) {
     if (!paused)
         tick_playtime(elapsed);
 
-    // Smooth camera pan offset
+    // Smooth camera pan & zoom offset (clipped to 4:3 stage when Original 4:3 is active).
     int cam_dx = cam_to_x_, cam_dy = cam_to_y_;
     if (cam_start_ >= 0.f) {
         const float ct = (elapsed - cam_start_) / std::max(0.05f, cam_dur_);
@@ -444,20 +451,41 @@ void VnEngine::render(float elapsed, bool paused) {
             cam_dy = cam_from_y_ + static_cast<int>((cam_to_y_ - cam_from_y_) * ease);
         }
     }
-    const int bg_margin = (cam_dx != 0 || cam_dy != 0) ? 16 : 0;
+    float cam_zoom = cam_zoom_to_;
+    if (cam_zoom_start_ >= 0.f) {
+        const float zt = (elapsed - cam_zoom_start_) / std::max(0.05f, cam_zoom_dur_);
+        if (zt >= 1.0f)
+            cam_zoom_start_ = -1.f;
+        else
+            cam_zoom = cam_zoom_from_ + (cam_zoom_to_ - cam_zoom_from_) * std::max(0.f, zt);
+    }
+    cam_zoom = std::max(1.0f, std::min(1.65f, cam_zoom));
+    const int bg_margin = std::max(0, std::max(std::abs(cam_dx), std::abs(cam_dy)) + 4);
+
+    // Stage geometry honoring Screen Mode (0=Original 4:3, 1=Cropped Fill, 2=Stretched)
+    const int aspect_mode = textbox_prefs_.aspect_mode;
+    const int stage_w = (aspect_mode == 0) ? 362 : kScreenW;
+    const int stage_h = (aspect_mode == 1) ? 360 : kScreenH;
+    const int stage_x = (kScreenW - stage_w) / 2;
+    const int stage_y = (kScreenH - stage_h) / 2;
+    const SDL_Rect stage_clip{stage_x, 0, stage_w, kScreenH};
 
     auto draw_bg_layer = [&](SDL_Texture *tex, bool is_solid, SDL_Color solid, std::uint8_t alpha) {
-        SDL_Rect full{-bg_margin + cam_dx, -bg_margin + cam_dy, kScreenW + bg_margin * 2,
-                      kScreenH + bg_margin * 2};
+        const int dw = static_cast<int>(static_cast<float>(stage_w + bg_margin * 2) * cam_zoom);
+        const int dh = static_cast<int>(static_cast<float>(stage_h + bg_margin * 2) * cam_zoom);
+        const int dx = stage_x + (stage_w - dw) / 2 + cam_dx;
+        const int dy = stage_y + (stage_h - dh) / 2 + cam_dy;
+        SDL_Rect full{dx, dy, dw, dh};
         if (!is_solid && tex != nullptr) {
             SDL_SetTextureAlphaMod(tex, alpha);
             SDL_RenderCopy(renderer_, tex, nullptr, &full);
         } else {
-            fill(renderer_, 0, 0, kScreenW, kScreenH, solid.r, solid.g, solid.b, alpha);
+            fill(renderer_, stage_x, 0, stage_w, kScreenH, solid.r, solid.g, solid.b, alpha);
         }
     };
 
     fill(renderer_, 0, 0, kScreenW, kScreenH, 0, 0, 0, 255);
+    SDL_RenderSetClipRect(renderer_, &stage_clip);
 
     if (bg_fade_active_) {
         const float t = (elapsed - bg_fade_start_) / std::max(0.05f, bg_fade_dur_);
@@ -549,10 +577,11 @@ void VnEngine::render(float elapsed, bool paused) {
 
     // Subtle @Tone atmosphere veil
     if (tone_type_ == "monochrome") {
-        fill(renderer_, 0, 0, kScreenW, kScreenH, 40, 44, 52, 86);
+        fill(renderer_, stage_x, 0, stage_w, kScreenH, 40, 44, 52, 86);
     } else if (tone_type_ == "negative" || tone_type_ == "mono_negative") {
-        fill(renderer_, 0, 0, kScreenW, kScreenH, 22, 18, 56, 108);
+        fill(renderer_, stage_x, 0, stage_w, kScreenH, 22, 18, 56, 108);
     }
+    SDL_RenderSetClipRect(renderer_, nullptr);
 
     if (flash_active_) {
         const float ft = (elapsed - flash_start_) / std::max(0.05f, flash_dur_);
@@ -632,9 +661,11 @@ void VnEngine::render(float elapsed, bool paused) {
     const UiTheme &theme = (active_theme_ != nullptr)
                                ? *active_theme_
                                : get_theme(light_theme_ ? ThemeId::SoraSky8Bit : ThemeId::NightRabbit);
-    draw_styled_textbox(renderer_, theme, textbox_prefs_, speaker_, line_, elapsed,
-                        waiting_ && line_fully_shown_, ended_, vis_chars);
-    render_quick_bar(theme);
+    if (!bg_fade_active_ && !trans_active_) {
+        draw_styled_textbox(renderer_, theme, textbox_prefs_, speaker_, line_, elapsed,
+                            waiting_ && line_fully_shown_, ended_, vis_chars);
+        render_quick_bar(theme);
+    }
 
     // Top-right translucent status pill (scenario + Auto/Skip + Log)
     SoftText &st = soft_text();

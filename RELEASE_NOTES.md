@@ -1,3 +1,9 @@
+## v0.1.18
+
+- Added **Screen Mode** (`Original 4:3` default / `Cropped (Fill)` / `Stretched`, saved as `aspect_mode` in `ui.cfg`) with a centered `362×272` `4:3` stage matching the native `1024×768` PC release.
+- Redesigned the `Original` textbox to match *euphoria* PC: borderless dark translucent bottom band with a smooth feathered top edge and the animated **5-bar vertical cascade** advance indicator.
+- Synced `kVersion` (`0.1.10 → 0.1.18`), converted `--` to typographic em-dash (`—`), stripped trailing `§` markers, auto-hid the textbox during background fades/transitions, and ported unified `OP_SHAKE` / `OP_ZOOM` / `OP_FX` / `OP_TRANSITION` opcodes.
+
 ## v0.1.17
 
 - Fixed Windows self-updater asset lookup to download and extract `<Game>-Windows-and-PSP.zip` (replacing `<Game>Setup.exe` + `EBOOT.PBP` in place and relaunching automatically).
