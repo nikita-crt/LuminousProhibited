@@ -146,10 +146,11 @@ void VnEngine::render_choices(float elapsed) const {
         cur_y += ly.bh + gap;
     }
 
+    const char *hint_txt = "Up / Down: Choose   Confirm: Pick";
+    const int hint_w = std::min(kScreenW - 24, std::max(192, st.measure_width(hint_txt, 10, FontKind::Body) + 28));
     const int hint_y = std::min(kScreenH - 24, start_y + total_h + 10);
-    ui_fill_round_rect(renderer_, kScreenW / 2 - 96, hint_y, 192, 19, 9, {10, 16, 28, 204});
-    st.draw_center(kScreenW / 2, hint_y + 3, "Up / Down: Choose    Confirm: Pick", {248, 250, 255, 255}, 10,
-                   FontKind::Body);
+    ui_fill_round_rect(renderer_, (kScreenW - hint_w) / 2, hint_y, hint_w, 19, 9, {10, 16, 28, 204});
+    st.draw_center(kScreenW / 2, hint_y + 3, hint_txt, {248, 250, 255, 255}, 10, FontKind::Body);
 }
 
 void VnEngine::render_backlog() const {
@@ -263,6 +264,11 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
                          const std::string &speaker, const std::string &text, float elapsed,
                          bool show_advance_prompt, bool is_end_msg, std::size_t visible_chars) {
     SoftText &st = soft_text();
+    struct BypassGuiFontGuard {
+        SoftText &s;
+        explicit BypassGuiFontGuard(SoftText &st_) : s(st_) { s.set_bypass_gui_font(true); }
+        ~BypassGuiFontGuard() { s.set_bypass_gui_font(false); }
+    } bypass_guard(st);
     const TextBoxPalette pal = resolve_textbox_palette(theme, prefs);
     const FontKind body_kind = display_font_kind(prefs.display_font);
     const Rgba line_color =
@@ -281,6 +287,10 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
         font_sz = 13;
         line_h = 17;
         max_lines = 5;
+    }
+    if (prefs.gui_font_scale >= 2) {
+        line_h += 1;
+        bh += max_lines;
     }
 
     if (prefs.style == BoxStyleId::Original) {
