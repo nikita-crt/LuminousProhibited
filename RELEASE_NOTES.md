@@ -1,3 +1,11 @@
+## v0.1.20
+
+- Synced `kVersion` and installer `APP_VERSION` to **`0.1.20`**.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.19
 
 - Restored all **26 real interactive `ES.SEL.SET` story choices** across 20 scenarios in `tools/ystb_compile.py` (skipping only the dev-only `View Opening / To Main Room` prompt).
