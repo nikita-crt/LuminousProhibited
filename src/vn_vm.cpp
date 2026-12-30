@@ -390,7 +390,7 @@ void VnEngine::run_until_pause() {
                 const int amp = ins.args.empty() ? 5 : std::atoi(str(ins.args[0]).c_str());
                 const int ms = ins.args.size() >= 2 ? std::atoi(str(ins.args[1]).c_str()) : 380;
                 shake_amp_ = std::max(1, std::min(amp, 16));
-                shake_start_ = last_elapsed_;
+                shake_start_ = -2.f;
                 shake_dur_ = std::max(0.08f, static_cast<float>(ms) / 1000.f);
             }
             break;
@@ -399,7 +399,7 @@ void VnEngine::run_until_pause() {
                 cam_zoom_from_ = std::max(50, std::atoi(str(ins.args[0]).c_str())) / 100.f;
                 cam_zoom_to_ = std::max(50, std::atoi(str(ins.args[1]).c_str())) / 100.f;
                 const int ms = ins.args.size() >= 3 ? std::atoi(str(ins.args[2]).c_str()) : 750;
-                cam_zoom_start_ = last_elapsed_;
+                cam_zoom_start_ = -2.f;
                 cam_zoom_dur_ = std::max(0.08f, static_cast<float>(ms) / 1000.f);
             }
             break;
@@ -417,7 +417,7 @@ void VnEngine::run_until_pause() {
                 trans_kind_ = ins.args.empty() ? "noise" : str(ins.args[0]);
                 const int ms = ins.args.size() >= 2 ? std::atoi(str(ins.args[1]).c_str()) : 450;
                 trans_active_ = true;
-                trans_start_ = last_elapsed_;
+                trans_start_ = -1.f;
                 trans_dur_ = std::max(0.12f, static_cast<float>(ms) / 1000.f);
             }
             break;
@@ -493,14 +493,21 @@ void VnEngine::advance() {
         step_scenario(1);
         return;
     }
+    if (trans_active_ || bg_fade_active_) {
+        if (bg_fade_active_)
+            clear_prev_bg();
+        trans_active_ = false;
+        trans_start_ = -1.f;
+        return;
+    }
     if (waiting_ && !line_fully_shown_) {
         line_fully_shown_ = true;
-        line_done_elapsed_ = last_elapsed_;
+        line_done_elapsed_ = -1.f;
         return;
     }
     waiting_ = false;
     run_until_pause();
-    if (++lines_since_autosave_ >= 10) {
+    if (++lines_since_autosave_ >= 25) {
         lines_since_autosave_ = 0;
         save_progress();
     }
