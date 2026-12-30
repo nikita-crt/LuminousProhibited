@@ -1,3 +1,11 @@
+## v0.1.25
+
+- **Instant memory-only Save/Load replay (`src/vn_engine.hpp`, `src/vn_saves.cpp`):** rewritten `load_state_file()` replays `0..saved.pc` in RAM with zero intermediate Memory Stick I/O, saves/restores `C <last_select>` (backward-compatible) for `OP_IF`/`OP_JUMP`, clears sprites on `OP_BLACKOUT`, and restores camera/zoom/CRT/tone state.
+- No script rebuild required — just update **`EBOOT.PBP`** (via Luminous Hub or GitHub Releases).
+- Synced `kVersion` and `APP_VERSION` to **`0.1.25`**.
+
+---
+
 ## v0.1.24
 
 - **Fixed `char_slot_key()` character collisions (`src/vn_engine.cpp`):** parses YU-RIS `st_*` character identifiers cleanly (`st_nat` vs `st_nem`, `st_rik` vs `st_rin`, `st_miy` vs `st_mb1`/`st_mb2`/`st_mg1`/`st_mg2`) instead of truncating to 4 chars — prevents distinct characters from silently overwriting each other on stage.
