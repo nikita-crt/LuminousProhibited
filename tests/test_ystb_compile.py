@@ -17,7 +17,7 @@ class TestYstbCompile(unittest.TestCase):
     def test_clean_str_normalizes_quotes_and_whitespace(self) -> None:
         self.assertEqual(
             ystb_compile.clean_str('  "\u201cHello\u201d\u2026\u3000world\u2014ok"  '),
-            '"Hello"... world--ok',
+            '"Hello"... world—ok',
         )
 
     def test_decode_arg_val_types(self) -> None:
